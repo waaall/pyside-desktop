@@ -10,7 +10,7 @@ py -3.12 -m venv .venv
 .\start.cmd
 ~~~
 
-- [showcase](showcase/main.py) 提供按钮与操作、输入与选择、表格与页签、对话框与反馈、颜色与排版五页示例。右上角切换主题。数据仅在内存中。
+- [showcase](showcase/main.py) 提供按钮与操作、下拉框、输入与选择、表格与页签、对话框与反馈、颜色与排版六页示例。右上角切换主题。数据仅在内存中。
 - [template](template/README.md) 可以单独复制。展示程序直接读取它的 [主题](template/src/desktop_demo/ui/theme.py) 和 [控件](template/src/desktop_demo/ui/widgets.py)，模板没有指向展示程序的依赖。
 - 只想复用外观时，将模板的 ui 目录复制到项目包中。在创建 QApplication 后选择 Fusion 并调用 apply_theme(app, "light")。已有应用请先检查全局 QSS 与弹窗的影响。
 

@@ -1,6 +1,8 @@
 from pathlib import Path
 import sys
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QTimer, Qt, QRectF
+from PySide6.QtGui import QPainter, QColor, QPen, QPalette
+from PySide6.QtWidgets import QPushButton
 from PySide6.QtWidgets import (
     QApplication,
     QWidget,
@@ -68,11 +70,87 @@ def combo(items):
 
 PAGES = [
     ("按钮与操作", "区分操作优先级，体验焦点、按下和执行中的反馈。"),
-    ("输入与选择", "检查输入校验和下拉列表，使用 Tab 在控件间移动。"),
+    ("下拉框", "用方向键浏览，按 Enter 确认，按 Esc 取消。"),
+    ("输入与选择", "检查输入校验，使用 Tab 在控件间移动。"),
     ("表格与页签", "切换数据范围，检查选中行与列宽。"),
     ("对话框与反馈", "体验确认、取消和任务进度。"),
     ("颜色与排版", "查看当前主题的语义颜色和文字层级。"),
 ]
+
+
+class Brand(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setFixedSize(30, 30)
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor("#305fce"))
+        p.drawRoundedRect(self.rect(), 8, 8)
+        for x, y, w, h in [(6, 7, 5, 16), (13, 7, 11, 7), (13, 16, 11, 7)]:
+            p.setBrush(QColor("#b6d4ff" if x == 6 else "#ffffff"))
+            p.drawRoundedRect(QRectF(x, y, w, h), 1.5, 1.5)
+        p.end()
+
+
+class NavButton(QPushButton):
+    def __init__(self, title, number):
+        super().__init__(title)
+        self.number = number
+        self.setCheckable(True)
+        self.setCursor(Qt.PointingHandCursor)
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        color = (
+            self.property("activeColor")
+            if self.isChecked()
+            else self.palette().color(QPalette.ButtonText)
+        )
+        if self.isChecked():
+            p.setPen(Qt.NoPen)
+            p.setBrush(color)
+            p.drawRoundedRect(QRectF(0, self.height() / 2 - 8, 3, 16), 1.5, 1.5)
+        p.translate(13, self.height() / 2 - 10)
+        p.setBrush(Qt.NoBrush)
+        p.setPen(QPen(color, 1.5, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        if self.number == 0:
+            p.drawRoundedRect(2, 5, 16, 10, 3, 3)
+            p.drawLine(7, 10, 13, 10)
+        elif self.number == 1:
+            p.drawRoundedRect(2, 3, 16, 14, 3, 3)
+            p.drawLine(7, 9, 10, 12)
+            p.drawLine(10, 12, 13, 9)
+        elif self.number == 2:
+            for y, x in [(6, 7), (14, 13)]:
+                p.drawLine(2, y, x - 2, y)
+                p.drawLine(x + 2, y, 18, y)
+                p.drawEllipse(x - 2, y - 2, 4, 4)
+        elif self.number == 3:
+            p.drawRoundedRect(2, 3, 16, 14, 2, 2)
+            p.drawLine(2, 8, 18, 8)
+            p.drawLine(8, 8, 8, 17)
+        elif self.number == 4:
+            for a, b, c, d in [
+                (5, 3, 15, 3),
+                (18, 6, 18, 11),
+                (15, 14, 10, 14),
+                (10, 14, 5, 18),
+                (5, 18, 5, 14),
+                (2, 11, 2, 6),
+                (7, 8, 13, 8),
+            ]:
+                p.drawLine(a, b, c, d)
+            for x, y, start in [(2, 3, 90), (12, 3, 0), (12, 8, 270), (2, 8, 180)]:
+                p.drawArc(x, y, 6, 6, start * 16, 90 * 16)
+        else:
+            for x, y in [(6, 2), (2, 9), (10, 9)]:
+                p.drawEllipse(x, y, 8, 8)
+        p.end()
 
 
 class Gallery(QWidget):
@@ -86,26 +164,24 @@ class Gallery(QWidget):
         rail = QFrame()
         rail.setObjectName("rail")
         rail.setFixedWidth(222)
-        rail.setStyleSheet("""
-        #rail {background:#13223b}
-        #rail QLabel {color:#eff5ff}
-        #rail QLabel[role=muted] {color:#9daec9}
-        #rail QPushButton {text-align:left;background:transparent;color:#c3d1e9;padding:9px 12px;border:1px solid transparent;border-radius:6px}
-        #rail QPushButton:hover {background:#223755}
-        #rail QPushButton:checked {background:#285ad3;color:white}
-        #rail QPushButton:focus {border-color:#92baff}
-        """)
+        self.rail = rail
         root.addWidget(rail)
         nav = QVBoxLayout(rail)
-        nav.setContentsMargins(18, 32, 18, 24)
-        nav.setSpacing(7)
-        nav.addWidget(label("  PySide Desktop", "heading"))
-        nav.addWidget(label("   DESIGN   /   01", "muted"))
-        nav.addSpacing(32)
+        nav.setContentsMargins(14, 28, 14, 24)
+        nav.setSpacing(4)
+        brand = row(nav, Brand(), label("PySide Desktop", "heading"), None)
+        brand.setContentsMargins(10, 0, 0, 0)
+        brand.setSpacing(9)
+        nav.addSpacing(29)
         self.group = QButtonGroup(self)
         for i, (title, _) in enumerate(PAGES):
-            b = button(f"0{i + 1}     {title}")
-            b.setCheckable(True)
+            if i in (0, 5):
+                if i:
+                    nav.addSpacing(20)
+                caption = label("组件" if i == 0 else "设计基础", "muted")
+                caption.setContentsMargins(14, 0, 0, 6)
+                nav.addWidget(caption)
+            b = NavButton(title, i)
             self.group.addButton(b, i)
             nav.addWidget(b)
         nav.addStretch()
@@ -126,6 +202,7 @@ class Gallery(QWidget):
         self.swatches = {}
         for populate in (
             self.actions,
+            self.dropdowns,
             self.fields,
             self.tables,
             self.feedback,
@@ -146,6 +223,7 @@ class Gallery(QWidget):
         self.theme.currentIndexChanged.connect(self.recolor)
         self.recolor(0)
         self.select(0)
+        self.setFocus()
 
     def select(self, i):
         self.group.button(i).setChecked(True)
@@ -155,6 +233,42 @@ class Gallery(QWidget):
 
     def recolor(self, index):
         apply_theme(QApplication.instance(), ["light", "dark"][index])
+        colors = dict(
+            LIGHT,
+            panel="#e6ebf3",
+            nav="#394b65",
+            muted="#5d6f88",
+            soft="#dce4ef",
+            selected="#ffffff",
+            active="#2455c3",
+            divider="#d9e0eb",
+        )
+        if index:
+            colors.update(
+                panel="#13223b",
+                ink="#eff5ff",
+                muted="#9daec9",
+                nav="#c3d1e9",
+                soft="#223755",
+                selected="#285ad3",
+                active="white",
+                focus="#92baff",
+                divider="#13223b",
+            )
+        for item in self.group.buttons():
+            item.setProperty("activeColor", QColor(colors["active"]))
+        self.rail.setStyleSheet(
+            """
+        #rail {background:%(panel)s;border-right:1px solid %(divider)s}
+        #rail QLabel {color:%(ink)s}
+        #rail QLabel[role=muted] {color:%(muted)s}
+        #rail QPushButton {text-align:left;background:transparent;color:%(nav)s;padding:7px 10px 7px 44px;border:1px solid transparent;border-radius:7px;font-size:14px}
+        #rail QPushButton:hover {background:%(soft)s}
+        #rail QPushButton:checked {background:%(selected)s;color:%(active)s;font-weight:600}
+        #rail QPushButton:focus {border-color:%(focus)s}
+        """
+            % colors
+        )
         for key, (block, code) in self.swatches.items():
             color = (LIGHT, DARK)[index][key]
             block.setStyleSheet(f"background:{color};border-radius:5px")
@@ -204,6 +318,43 @@ class Gallery(QWidget):
         self.run.setEnabled(True)
         self.status.setText("已完成")
 
+    def dropdowns(self, page):
+        group = card(page, "标准下拉框", "左侧无阴影，右侧使用系统阴影。")
+        choices = ["按名称排序", "按修改时间排序", "按创建时间排序", "按大小排序"]
+        self.standard = combo(choices)
+        self.standard.setCurrentIndex(1)
+        shadow = ComboBox(shadow=True)
+        shadow.addItems(choices)
+        shadow.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        row(group, self.standard, shadow)
+        group = card(
+            page,
+            "长列表与长文本",
+            "共 60 项，最多显示 10 行。文字省略时，悬停可查看全文。",
+        )
+        self.options = combo([f"选项 {n:02d}" for n in range(1, 61)])
+        self.options.setCurrentIndex(3)
+        self.long_text = combo(
+            [
+                "这是一条超出控件宽度的选项，用于检查窄窗口中的省略、悬停提示和完整内容显示",
+                "短选项",
+            ]
+        )
+        row(group, self.options, self.long_text)
+        group = card(page, "占位、禁用与编辑")
+        placeholder = combo(["默认", "紧凑", "宽松"])
+        placeholder.setPlaceholderText("请选择显示密度")
+        placeholder.setCurrentIndex(-1)
+        disabled = combo(["不可用"])
+        disabled.setEnabled(False)
+        row(group, placeholder, disabled)
+        self.filtered = combo(["全部项目", "暂不可选", "已收藏"])
+        self.filtered.model().item(1).setEnabled(False)
+        editable = combo(["自定义名称", "选项 A", "选项 B"])
+        editable.setEditable(True)
+        editable.setInsertPolicy(ComboBox.NoInsert)
+        row(group, self.filtered, editable)
+
     def fields(self, page):
         group = card(page, "文本与数值")
         self.entry = QLineEdit()
@@ -222,11 +373,7 @@ class Gallery(QWidget):
         spin.setRange(1, 100)
         spin.setValue(15)
         row(group, label("标识"), fixed, label("数量"), spin)
-        group = card(page, "下拉列表", "使用 ↑ ↓ 选择，按 Esc 收起列表。")
-        self.options = combo([f"选项 {n:02d}" for n in range(1, 25)])
-        off = combo(["禁用状态"])
-        off.setEnabled(False)
-        row(group, self.options, off)
+
         group = card(page, "单选与多选")
         radio = QRadioButton("自动")
         radio.setChecked(True)
@@ -351,5 +498,7 @@ if __name__ == "__main__":
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
     window = Gallery()
+    if "--combo" in sys.argv:
+        window.select(1)
     window.show()
     sys.exit(app.exec())

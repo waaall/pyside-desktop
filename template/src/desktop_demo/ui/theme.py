@@ -38,6 +38,7 @@ DARK = dict(
 
 def apply_theme(app, mode="light"):
     c = {"light": LIGHT, "dark": DARK}[mode]
+    app.setProperty("desktopMode", mode)
     p = QPalette(QColor(c["panel"]))
     for role, key in [
         (QPalette.Window, "bg"),
@@ -83,9 +84,16 @@ QLineEdit:read-only {background:%(soft)s}
 QLineEdit:hover,QComboBox:hover,QSpinBox:hover {border-color:%(muted)s}
 QPushButton:focus,QComboBox:focus,QComboBox:on,QLineEdit:focus,QSpinBox:focus {border-color:%(focus)s}
 QLineEdit[invalid=true] {border-color:%(danger)s}
-QComboBox[arrow=true] {padding-right:30px}
-QComboBox[arrow=true]::drop-down {width:28px;border:none}
+QComboBox[arrow=true] {combobox-popup:0;padding:5px 32px 5px 12px;border-radius:6px}
+QComboBox[arrow=true]::drop-down {width:32px;border:none}
 QComboBox[arrow=true]::down-arrow {image:none}
+QComboBox[arrow=true] QLineEdit {border:none;padding:0;min-height:0;background:transparent}
+QComboBox[arrow=true] QListView {background:%(panel)s;border:0;padding:0;outline:0;border-radius:0}
+QComboBox[arrow=true] QScrollBar:vertical {background:transparent;width:10px;margin:0 0 0 4px}
+QComboBox[arrow=true] QScrollBar::handle:vertical {background:%(line)s;min-height:24px;border-radius:3px}
+QComboBox[arrow=true] QScrollBar::handle:vertical:hover {background:%(muted)s}
+QComboBox[arrow=true] QScrollBar::add-line:vertical,QComboBox[arrow=true] QScrollBar::sub-line:vertical {height:0}
+QComboBox[arrow=true] QScrollBar::add-page:vertical,QComboBox[arrow=true] QScrollBar::sub-page:vertical {background:transparent}
 QAbstractItemView {background:%(panel)s;border:1px solid %(line)s;border-radius:6px;outline:0;selection-background-color:%(tint)s;selection-color:%(ink)s}
 QListView::item {padding:4px 10px}
 QListView::item:hover {background:%(soft)s}
